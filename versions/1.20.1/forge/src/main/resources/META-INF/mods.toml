@@ -32,3 +32,11 @@ A client-side quality of life mod ported from GT New Horizons.
     versionRange="[0,)"
     ordering="AFTER"
     side="CLIENT"
+
+# JEI is optional: the calculator takes items and recipes from it when it is installed.
+[[dependencies.${mod_id}]]
+    modId="jei"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="CLIENT"
