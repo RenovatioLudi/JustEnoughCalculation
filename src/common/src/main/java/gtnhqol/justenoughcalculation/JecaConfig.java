@@ -1,0 +1,36 @@
+package gtnhqol.justenoughcalculation;
+
+import java.io.File;
+
+import gtnhqol.justenoughcalculation.mc.Platform;
+
+/**
+ * Where JEC keeps its files. GTNH's config file is not ported: none of its options changes anything.
+ */
+public final class JecaConfig {
+
+    private JecaConfig() {
+    }
+
+    public static File configDir() {
+        return Platform.instance.configDir()
+            .resolve("JustEnoughCalculation")
+            .toFile();
+    }
+
+    public static File recordFile() {
+        return new File(configDir(), "record.json");
+    }
+
+    public static File defaultFile() {
+        return new File(configDir(), "default.json");
+    }
+
+    public static File dataDir() {
+        return new File(configDir(), "data");
+    }
+
+    public static File getDataFile(String group) {
+        return new File(dataDir(), group + ".json");
+    }
+}
