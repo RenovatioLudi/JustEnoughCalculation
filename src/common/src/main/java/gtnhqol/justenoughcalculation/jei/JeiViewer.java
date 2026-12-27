@@ -132,7 +132,12 @@ final class JeiViewer implements JecaGui.Viewer {
 
     private static boolean bound(List<String> names, InputConstants.Key key) {
         for (KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
+            //#if >=26.4
+            // NeoForge 26.4 saves a modifier with the key's name, as "key.keyboard.r:CONTROL"
+            if (names.contains(mapping.getName()) && key.equals(InputConstants.getKey(mapping.saveString().split(":")[0])))
+            //#else
             if (names.contains(mapping.getName()) && key.equals(InputConstants.getKey(mapping.saveString())))
+            //#endif
                 return true;
         }
         return false;
@@ -143,6 +148,11 @@ final class JeiViewer implements JecaGui.Viewer {
         if (!Platform.instance.isLoaded("notenoughitems")) return false;
         // NEI Rewrite's recipes are a window over the screen (JEI's are a screen of their own), its crafting tree another
         return runtime.getRecipesGui().getParentScreen().filter(under -> under == screen).isPresent() || NeiSupport.treeOpen();
+    }
+
+    @Override
+    public boolean windowOpen() {
+        return Platform.instance.isLoaded("notenoughitems") && NeiSupport.windowOpen();
     }
 
     @Override

@@ -16,6 +16,9 @@ the top left slot and type how many.
 With JEI (or NEI Rewrite) installed, the recipe and uses keys work on items in the calculator. FindIt's key works there
 too if FindIt is installed. The calculator also works with no recipe viewer at all.
 
+With NEI Rewrite 1.5.0 or newer, the inputs a recipe keeps, such as GregTech's circuits and molds, are listed with no
+amount and never counted. NTM's stamps, molds and basins are treated the same way with JEI alone.
+
 Recipes are stored in `config/JustEnoughCalculation/`. Files from the 1.7.10 mod can't be loaded.
 
 ## Differences from GTNH's 1.7.10-4.9

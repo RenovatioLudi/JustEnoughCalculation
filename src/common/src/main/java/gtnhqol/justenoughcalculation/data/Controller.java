@@ -135,7 +135,10 @@ public class Controller {
 
     public static void removeGroup(String group) {
         getRecipes().remove(group);
-        setLast(group);
+        if (group != null && group.equals(rPlayerClient.last)) {
+            setLast(null);
+        }
+        writeToLocal();
     }
 
     public static Recipe getRecipe(String group, int index) {

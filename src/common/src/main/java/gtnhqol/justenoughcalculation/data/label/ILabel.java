@@ -461,6 +461,18 @@ public interface ILabel {
             return 1;
         }
 
+        /**
+         * A copy with no amount, which the calculator lists and never counts: GTNH gets these from the stacks of size 0
+         * that GregTech's recipes give a circuit or a mold.
+         */
+        public static ILabel noAmount(ILabel label) {
+            if (!(label instanceof Impl impl)) return label;
+            Impl ret = impl.copy();
+            ret.amount = 0;
+            ret.percent = false;
+            return ret;
+        }
+
         @Override
         public void drawLabel(JecaGui gui, int xPos, int yPos, boolean center) {
             gui.push();

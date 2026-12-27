@@ -1,6 +1,7 @@
 package gtnhqol.justenoughcalculation;
 
 import java.io.File;
+import java.nio.file.Path;
 
 import gtnhqol.justenoughcalculation.mc.Platform;
 
@@ -31,6 +32,18 @@ public final class JecaConfig {
     }
 
     public static File getDataFile(String group) {
-        return new File(dataDir(), group + ".json");
+        String name = group == null ? "" : group.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+        while (name.endsWith(".")) {
+            name = name.substring(0, name.length() - 1).trim();
+        }
+        if (name.isEmpty()) {
+            name = "group";
+        }
+        Path dir = dataDir().toPath().toAbsolutePath().normalize();
+        Path file = dir.resolve(name + ".json").normalize();
+        if (!file.startsWith(dir) || file.equals(dir) || !dir.equals(file.getParent())) {
+            file = dir.resolve("group.json");
+        }
+        return file.toFile();
     }
 }

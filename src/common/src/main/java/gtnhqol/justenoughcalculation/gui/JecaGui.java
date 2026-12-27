@@ -145,7 +145,7 @@ public class JecaGui extends AbstractContainerScreen<JecaGui.JecaContainer> {
     /**
      * The presses the calculator takes ahead of NEI Rewrite: the one that picks up a label from its lists, and one on the
      * help tab. Every other press waits for NEI, so that a menu or window of NEI's over the calculator gets its own clicks.
-     * One of those windows lying on the help tab loses that press there.
+     * NEI Rewrite 1.4.2 as released cannot say that a window lies on the tab or on its item list: it loses that press.
      */
     public static boolean screenPickUp(double x, double y, int button) {
         Optional<JecaGui> optionalJecaGui = currentJecaGui();
@@ -215,19 +215,26 @@ public class JecaGui extends AbstractContainerScreen<JecaGui.JecaContainer> {
     public static boolean keyPressedByWidgets(int code) {
         Optional<JecaGui> optionalJecaGui = currentJecaGui();
         if (!optionalJecaGui.isPresent() || optionalJecaGui.get().covered()) return false;
-        JecaGui gui = optionalJecaGui.get();
+        return optionalJecaGui.get().widgetKey(code);
+    }
+
+    private boolean widgetKey(int code) {
         if (viewer != null && viewer.isTyping()) return false;
-        if (code == InputConstants.KEY_ESCAPE && gui.hand != ILabel.EMPTY) {
-            gui.hand = ILabel.EMPTY;
+        if (code == InputConstants.KEY_ESCAPE && hand != ILabel.EMPTY) {
+            hand = ILabel.EMPTY;
             return true;
         }
-        return gui.root.onKeyPressed(gui, (char) 0, code);
+        return root.onKeyPressed(this, (char) 0, code);
     }
 
     /** The keys neither the widgets nor the viewer used. True when this screen used it. */
     private boolean unusedKey(InputConstants.Key key) {
-        if (covered()) return false;
-        ILabel label = getLabelUnderMouse();
+        if (underViewer()) return false;
+        // NEI's windows take every key before it gets here, but its subsets menu takes none: the widgets, which were
+        // skipped above, still get theirs
+        boolean window = viewer != null && viewer.windowOpen();
+        if (window && widgetKey(key.getValue())) return true;
+        ILabel label = window ? null : getLabelUnderMouse();
         if (label != null && viewer != null && viewer.onLabelKey(key, ClientUtils.shiftDown(), label.getRepresentation()))
             return true;
         if (key.getValue() == InputConstants.KEY_ESCAPE && parent != null) {
@@ -246,7 +253,7 @@ public class JecaGui extends AbstractContainerScreen<JecaGui.JecaContainer> {
     @Override
     public boolean charTyped(CharacterEvent event) {
         int c = event.codepoint();
-        return c <= Character.MAX_VALUE && !covered() && root.onKeyPressed(this, (char) c, 0);
+        return c <= Character.MAX_VALUE && !underViewer() && root.onKeyPressed(this, (char) c, 0);
     }
     //#else
     @Override
@@ -256,7 +263,7 @@ public class JecaGui extends AbstractContainerScreen<JecaGui.JecaContainer> {
 
     @Override
     public boolean charTyped(char c, int modifiers) {
-        return !covered() && root.onKeyPressed(this, c, 0);
+        return !underViewer() && root.onKeyPressed(this, c, 0);
     }
     //#endif
 
@@ -480,8 +487,13 @@ public class JecaGui extends AbstractContainerScreen<JecaGui.JecaContainer> {
         textWanted = true;
     }
 
-    /** NEI Rewrite shows its recipes as a window over this screen: the mouse and keys are that window's then. */
+    /** Something of the viewer's is over this screen: the mouse, and keys ahead of NEI, are not for the calculator. */
     private boolean covered() {
+        return viewer != null && (viewer.covers(this) || viewer.windowOpen());
+    }
+
+    /** NEI Rewrite shows its recipes and crafting tree as windows over this screen: keys and typing are theirs then. */
+    private boolean underViewer() {
         return viewer != null && viewer.covers(this);
     }
 
@@ -491,7 +503,7 @@ public class JecaGui extends AbstractContainerScreen<JecaGui.JecaContainer> {
      */
     @Override
     public GuiEventListener getFocused() {
-        if (!textWanted || covered()) return super.getFocused();
+        if (!textWanted || underViewer()) return super.getFocused();
         if (typingBox == null) {
             typingBox = new EditBox(Minecraft.getInstance().font, 0, 0, 0, 0, Component.empty());
             typingBox.setVisible(false); // else Tab and the arrow keys would give it vanilla's focus, which would stay
@@ -527,7 +539,10 @@ public class JecaGui extends AbstractContainerScreen<JecaGui.JecaContainer> {
         textInput(textWanted);
         d.push();
         d.above();
-        hand.drawLabel(this, mouseX + leftPos, mouseY + topPos, true);
+        // the label in the hand stays with the mouse while NEI's subsets menu or one of its windows is open
+        boolean under = underViewer();
+        hand.drawLabel(this, (under ? Short.MIN_VALUE : getMouseX()) + leftPos,
+                (under ? Short.MIN_VALUE : getMouseY()) + topPos, true);
         d.pop();
         List<String> tooltip = new ArrayList<>();
         root.onTooltip(this, mouseX, mouseY, tooltip);
@@ -832,7 +847,10 @@ public class JecaGui extends AbstractContainerScreen<JecaGui.JecaContainer> {
         /** Whether the viewer's search field has the keyboard. */
         boolean isTyping();
 
-        /** Whether the viewer has a recipe window open over this screen. */
+        /** Whether the viewer's recipe window or crafting tree is over this screen. */
         boolean covers(Screen screen);
+
+        /** Whether one of NEI's windows (presets, enchantment or potion creator) or its subsets menu is open. */
+        boolean windowOpen();
     }
 }

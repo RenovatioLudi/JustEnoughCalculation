@@ -358,12 +358,12 @@ public class GuiRecipe extends Gui {
                 disamb.get(type)
                     .get(idx))
                 .setLsnrLeftClick((i, v) -> {
-                    list.setLabel(
-                        idx,
-                        i.get(v)
-                            .getLabel()
-                            .copy()
-                            .multiply(-1));
+                    ILabel picked = i.get(v)
+                        .getLabel()
+                        .copy()
+                        .multiply(-1);
+                    // an input a craft keeps has no amount, whichever of its choices is picked
+                    list.setLabel(idx, ref.getLabel().getAmount() == 0 ? ILabel.Impl.noAmount(picked) : picked);
                     GuiRecipe.this.setOverlay(null);
                     refresh();
                 });

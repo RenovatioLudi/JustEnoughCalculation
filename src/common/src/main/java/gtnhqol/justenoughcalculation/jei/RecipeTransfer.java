@@ -3,8 +3,10 @@ package gtnhqol.justenoughcalculation.jei;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -15,6 +17,7 @@ import gtnhqol.justenoughcalculation.data.structure.MainCostListService;
 import gtnhqol.justenoughcalculation.data.structure.Recipe;
 import gtnhqol.justenoughcalculation.gui.JecaGui;
 import gtnhqol.justenoughcalculation.gui.guis.GuiRecipe;
+import gtnhqol.justenoughcalculation.mc.Mc;
 import gtnhqol.justenoughcalculation.utils.Utilities;
 import gtnhqol.justenoughcalculation.utils.wrappers.Trio;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
@@ -37,6 +40,18 @@ import mezz.jei.api.recipe.RecipeType;
  * slots.
  */
 final class RecipeTransfer<R> implements IRecipeTransferHandler<JecaGui.ContainerTransfer, R> {
+
+    /** The inputs NEI says a craft keeps, while its "+" runs this handler: none for the viewer's own "+". */
+    private static final List<List<ILabel>> KEPT = new ArrayList<>();
+
+    static <T> T keeping(List<List<ILabel>> inputs, Supplier<T> transfer) {
+        KEPT.addAll(inputs);
+        try {
+            return transfer.get();
+        } finally {
+            KEPT.clear();
+        }
+    }
 
     //#if >=26.1.2
     private final IRecipeType<R> type;
@@ -111,8 +126,20 @@ final class RecipeTransfer<R> implements IRecipeTransferHandler<JecaGui.Containe
         Class<?> context = recipe.getClass();
         // item disamb raw
         EnumMap<Recipe.IO, List<Trio<ILabel, CostList, CostList>>> merged = new EnumMap<>(Recipe.IO.class);
-        for (IRecipeSlotView slot : slots.getSlotViews(RecipeIngredientRole.INPUT))
-            merge(merged, labels(viewer, slot), context, Recipe.IO.INPUT);
+        List<List<ILabel>> kept = new ArrayList<>(KEPT);
+        String page = type.getUid().toString();
+        for (IRecipeSlotView slot : slots.getSlotViews()) {
+            boolean input = slot.getRole() == RecipeIngredientRole.INPUT;
+            // GregTech draws a circuit or a mold in a catalyst slot, as it may the machine: only what NEI names counts
+            //#if >=26.1.2
+            if (!input && slot.getRole() != RecipeIngredientRole.CRAFTING_STATION) continue;
+            //#else
+            if (!input && slot.getRole() != RecipeIngredientRole.CATALYST) continue;
+            //#endif
+            List<ILabel> list = labels(viewer, slot);
+            if (takeKept(kept, list) || ntmKeeps(page, slot)) keep(merged, list, context);
+            else if (input) merge(merged, list, context, Recipe.IO.INPUT);
+        }
         for (IRecipeSlotView slot : slots.getSlotViews(RecipeIngredientRole.OUTPUT))
             merge(merged, labels(viewer, slot), context, Recipe.IO.OUTPUT);
         catalyst(viewer).ifPresent(i -> merge(merged, Collections.singletonList(viewer.label(i)), context,
@@ -133,6 +160,48 @@ final class RecipeTransfer<R> implements IRecipeTransferHandler<JecaGui.Containe
         return slot.getAllIngredients()
                 .map(viewer::label)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * NTM keeps the stamp in its press and the mold and basin in its casting, but its recipe pages list them as ordinary
+     * inputs. The page ids are NTM Continuum's and NTM NEXT's; no NTM class is touched.
+     */
+    private static boolean ntmKeeps(String page, IRecipeSlotView slot) {
+        boolean press = page.equals("hbm:press");
+        if (!press && !page.equals("hbm:crucible_casting") && !page.equals("hbm:casting")) return false;
+        List<String> ids = slot.getItemStacks().map(stack -> Mc.id(stack.getItem())).collect(Collectors.toList());
+        return !ids.isEmpty() && ids.stream().allMatch(id -> press ? id.startsWith("hbm:stamp_")
+                : id.startsWith("hbm:mold_") || NTM_CASTERS.contains(id));
+    }
+
+    private static final Set<String> NTM_CASTERS =
+            Set.of("hbm:foundry_mold", "hbm:foundry_basin", "hbm:machine_strand_caster");
+
+    /** Whether NEI named this slot as one a craft keeps; each name is used once. */
+    private static boolean takeKept(List<List<ILabel>> kept, List<ILabel> slot) {
+        if (slot.isEmpty()) return false;
+        for (Iterator<List<ILabel>> i = kept.iterator(); i.hasNext();) {
+            // the amount too: a recipe may use up four of an item and keep a fifth
+            if (i.next().stream().anyMatch(o -> o.matches(slot.get(0)) && o.getAmount() == slot.get(0).getAmount())) {
+                i.remove();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * An input a craft keeps: listed as GTNH lists its stacks of size 0, with no amount. The editor still offers the
+     * slot's other choices.
+     */
+    static void keep(EnumMap<Recipe.IO, List<Trio<ILabel, CostList, CostList>>> dst, List<ILabel> list,
+            Class<?> context) {
+        if (list.isEmpty()) return;
+        ILabel rep = list.size() == 1 ? list.get(0).copy() : ILabel.CONVERTER.first(list, context);
+        ILabel kept = ILabel.Impl.noAmount(rep);
+        CostList options = MainCostListService.INSTANCE.newNegatedCostList(list);
+        List<Trio<ILabel, CostList, CostList>> inputs = dst.computeIfAbsent(Recipe.IO.INPUT, i -> new ArrayList<>());
+        if (inputs.stream().noneMatch(p -> p.one.equals(kept))) inputs.add(new Trio<>(kept, options, options));
     }
 
     static void merge(EnumMap<Recipe.IO, List<Trio<ILabel, CostList, CostList>>> dst, List<ILabel> list,
