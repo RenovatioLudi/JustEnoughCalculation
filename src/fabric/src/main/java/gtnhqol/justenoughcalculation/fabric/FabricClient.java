@@ -1,8 +1,6 @@
 package gtnhqol.justenoughcalculation.fabric;
 
 import java.nio.file.Path;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 import com.google.gson.JsonElement;
 import gtnhqol.justenoughcalculation.mc.Mc;
@@ -37,9 +35,6 @@ import net.minecraft.resources.ResourceLocation;
 /** The Fabric entry point (fabric.mod.json, "client"). */
 public final class FabricClient implements ClientModInitializer {
 
-    /** How many times each screen was initialised: only the registration of the newest init does anything. */
-    private static final Map<Screen, Integer> INITS = new WeakHashMap<>();
-
     @Override
     public void onInitializeClient() {
         Platform.instance = new FabricPlatform();
@@ -68,7 +63,6 @@ public final class FabricClient implements ClientModInitializer {
 
     /** The calculator's input, in a phase ahead of the recipe viewer's: GTNH's handlers ran ahead of NEI's panels. */
     private static void listen(Screen screen) {
-        int mine = INITS.merge(screen, 1, Integer::sum);
         //#if >=26.1.2
         Identifier first = Identifier.fromNamespaceAndPath(JustEnoughCalculation.MODID, "input");
         //#elif >=1.21.1
@@ -113,33 +107,29 @@ public final class FabricClient implements ClientModInitializer {
 
         //#if >=26.1.2
         if (besideNei) ScreenMouseEvents.allowMouseClick(screen).register(first, (s, event) ->
-                !newest(s, mine) || !JecaGui.screenPickUp(event.x(), event.y(), ClientUtils.button(event.button())));
+                !JecaGui.screenPickUp(event.x(), event.y(), ClientUtils.button(event.button())));
         ScreenMouseEvents.allowMouseClick(screen).register(mouse, (s, event) ->
-                !newest(s, mine) || !JecaGui.screenPressed(event.x(), event.y(), ClientUtils.button(event.button())));
+                !JecaGui.screenPressed(event.x(), event.y(), ClientUtils.button(event.button())));
         ScreenMouseEvents.allowMouseRelease(screen).register(first, (s, event) -> {
-            if (newest(s, mine)) JecaGui.screenReleased(event.x(), event.y(), ClientUtils.button(event.button()));
+            JecaGui.screenReleased(event.x(), event.y(), ClientUtils.button(event.button()));
             return true;
         });
         ScreenKeyboardEvents.allowKeyPress(screen).register(first, (s, event) ->
-                !newest(s, mine) || !JecaGui.keyPressedByWidgets(event.key()));
+                !JecaGui.keyPressedByWidgets(event.key()));
         //#else
         if (besideNei) ScreenMouseEvents.allowMouseClick(screen).register(first, (s, x, y, button) ->
-                !newest(s, mine) || !JecaGui.screenPickUp(x, y, ClientUtils.button(button)));
+                !JecaGui.screenPickUp(x, y, ClientUtils.button(button)));
         ScreenMouseEvents.allowMouseClick(screen).register(mouse, (s, x, y, button) ->
-                !newest(s, mine) || !JecaGui.screenPressed(x, y, ClientUtils.button(button)));
+                !JecaGui.screenPressed(x, y, ClientUtils.button(button)));
         ScreenMouseEvents.allowMouseRelease(screen).register(first, (s, x, y, button) -> {
-            if (newest(s, mine)) JecaGui.screenReleased(x, y, ClientUtils.button(button));
+            JecaGui.screenReleased(x, y, ClientUtils.button(button));
             return true;
         });
         ScreenKeyboardEvents.allowKeyPress(screen).register(first, (s, key, scancode, modifiers) ->
-                !newest(s, mine) || !JecaGui.keyPressedByWidgets(key));
+                !JecaGui.keyPressedByWidgets(key));
         //#endif
         ScreenMouseEvents.allowMouseScroll(screen).register(mouse, (s, x, y, horizontal, vertical) ->
-                !newest(s, mine) || !JecaGui.screenWheel(x, y, vertical));
-    }
-
-    private static boolean newest(Screen screen, int registration) {
-        return INITS.getOrDefault(screen, 0) == registration;
+                !JecaGui.screenWheel(x, y, vertical));
     }
 
     private static final class FabricPlatform extends Platform {

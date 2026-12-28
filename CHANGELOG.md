@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2
+- On Windows, exporting a group with `:` or `?` in its name no longer closes the game, as it did in 0.1.0 and 0.2.0. The
+  error goes to the log, although chat still says the group was exported.
+- Export files are named after their group again. 0.2.1 renamed some, which let two groups overwrite each other's export.
+- Deleting a group is saved with your next recipe change or when you leave the world, as in GT New Horizons, and the new
+  recipe screen goes back to the first group.
+- Removed 0.2.1's change for doubled screen listeners on Fabric: there were none.
+
 ## 0.2.1
 - Deleting a recipe group now saves immediately and clears the active group selection when it was removed.
 - Group file names are sanitized so characters that are invalid in file paths cannot break saving.

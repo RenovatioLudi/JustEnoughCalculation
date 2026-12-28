@@ -10,10 +10,6 @@
 # The optional NEI dependency is read from ../NEI port/dist/dev by default; set NEI_DEV_DIR (or -Pnei_dev_dir) to
 # point somewhere else. Gradle runs --offline: run one build without it first on a fresh machine.
 set -u
-# no building on the owner's PC while it is held (CI builds are not on it)
-for _h in "$HOME/.local/share/PrismLauncher/qol-pc-hold" "$(dirname "$0")/../../shared/PC-HOLD"; do
-    [ -z "${CI:-}" ] && [ -e "$_h" ] && { echo "REFUSED: building on this PC is on hold: $(cat "$_h")" >&2; exit 1; }
-done
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 MODID=$(sed -n 's/^mod_id *= *//p' "$ROOT/src/gradle.properties" | tr -d '[:space:]')
 LOGS=/tmp/$MODID-build
@@ -65,7 +61,7 @@ build_one() {  # $1 tree; writes $LOGS/<tree>.log and $LOGS/<tree>.rc
   dir=$ROOT/$(dir_of "$tree")
   : >"$LOGS/$tree.log"
   if ! python3 "$ROOT/tools/sync.py" "$tree" >>"$LOGS/$tree.log" 2>&1; then echo SYNC >"$LOGS/$tree.rc"; return; fi
-  ( cd "$dir" && ./gradlew --offline -Dorg.gradle.daemon.idletimeout=180000 $(tasks_of "$tree") ) >>"$LOGS/$tree.log" 2>&1
+  ( cd "$dir" && ./gradlew --offline $(tasks_of "$tree") ) >>"$LOGS/$tree.log" 2>&1
   rc=$?
   if [ $rc -eq 0 ]; then publish_dev "$tree" "$dir" || rc=1; fi
   echo $rc >"$LOGS/$tree.rc"

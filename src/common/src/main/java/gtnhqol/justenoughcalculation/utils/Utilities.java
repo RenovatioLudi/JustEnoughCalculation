@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.text.BreakIterator;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -379,7 +380,7 @@ public class Utilities {
                 Files.createDirectories(f.toPath()
                     .getParent());
                 Files.writeString(f.toPath(), write(nbt), StandardCharsets.UTF_8);
-            } catch (IOException e) {
+            } catch (IOException | InvalidPathException e) { // a group name Windows cannot use as a file name
                 JustEnoughCalculation.LOGGER.error("Failed to write " + f, e);
             }
         }
