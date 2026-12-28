@@ -1,5 +1,7 @@
 # Just Enough Calculation
 
+[![CurseForge downloads](https://cf.way2muchnoise.eu/1896139.svg)](https://www.curseforge.com/minecraft/mc-mods/just-enough-calculation-modern)
+
 A port of GT New Horizons' copy of Just Enough Calculation (1.7.10-4.9) to Minecraft 1.20.1 (Forge, Fabric) and 1.21.1,
 26.1.2, 26.2, 26.3 and 26.4 (NeoForge, Fabric). It works out what you need to craft something: the raw materials, the
 extra outputs, the machines and the order of steps. It is client-side only and adds no items or blocks. Not affiliated
