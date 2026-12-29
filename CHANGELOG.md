@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+- The help panel no longer has amounts and the amount field showing through it (1.20.1 and 1.21.1).
+- A shaped crafting recipe sent to the calculator lists its inputs column by column, as in GT New Horizons.
+- An item label counts towards a tag label whatever its damage, as a worn tool did with GTNH's ore dictionary.
+- The fluid picker lists lava before water, as in GT New Horizons.
+
 ## 0.2.2
 - On Windows, exporting a group with `:` or `?` in its name no longer closes the game, as it did in 0.1.0 and 0.2.0. The
   error goes to the log, although chat still says the group was exported.

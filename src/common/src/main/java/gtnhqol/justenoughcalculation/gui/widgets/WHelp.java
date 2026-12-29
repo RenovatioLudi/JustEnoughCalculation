@@ -71,6 +71,16 @@ public class WHelp extends WContainer {
         }
 
         @Override
+        public boolean onDraw(JecaGui gui, int xMouse, int yMouse) {
+            // as WOverlay: without its own layer, amounts and field text under the panel show through it
+            gui.push();
+            gui.above();
+            super.onDraw(gui, xMouse, yMouse);
+            gui.pop();
+            return false;
+        }
+
+        @Override
         public boolean onMouseScroll(JecaGui gui, int xMouse, int yMouse, int diff) {
             switcher.move(-diff);
             text.setPage(switcher.getIndex());

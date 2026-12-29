@@ -29,6 +29,10 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+//#if >=1.21.1
+import net.minecraft.world.item.crafting.RecipeHolder;
+//#endif
 //#if >=26.1.2
 import mezz.jei.api.recipe.types.IRecipeType;
 //#else
@@ -128,7 +132,7 @@ final class RecipeTransfer<R> implements IRecipeTransferHandler<JecaGui.Containe
         EnumMap<Recipe.IO, List<Trio<ILabel, CostList, CostList>>> merged = new EnumMap<>(Recipe.IO.class);
         List<List<ILabel>> kept = new ArrayList<>(KEPT);
         String page = type.getUid().toString();
-        for (IRecipeSlotView slot : slots.getSlotViews()) {
+        for (IRecipeSlotView slot : neiOrder(recipe, slots.getSlotViews())) {
             boolean input = slot.getRole() == RecipeIngredientRole.INPUT;
             // GregTech draws a circuit or a mold in a catalyst slot, as it may the machine: only what NEI names counts
             //#if >=26.1.2
@@ -145,6 +149,24 @@ final class RecipeTransfer<R> implements IRecipeTransferHandler<JecaGui.Containe
         catalyst(viewer).ifPresent(i -> merge(merged, Collections.singletonList(viewer.label(i)), context,
                 Recipe.IO.CATALYST));
         return merged;
+    }
+
+    /**
+     * NEI lists a shaped recipe's inputs column by column, the viewer's 3x3 grid row by row; the order shows in the
+     * editor.
+     */
+    private static List<IRecipeSlotView> neiOrder(Object recipe, List<IRecipeSlotView> slots) {
+        //#if >=1.21.1
+        if (recipe instanceof RecipeHolder<?> holder) recipe = holder.value();
+        //#endif
+        List<IRecipeSlotView> grid = slots.stream()
+                .filter(slot -> slot.getRole() == RecipeIngredientRole.INPUT)
+                .collect(Collectors.toList());
+        if (!(recipe instanceof ShapedRecipe) || grid.size() != 9) return slots;
+        List<IRecipeSlotView> ordered = new ArrayList<>(slots);
+        ordered.removeAll(grid);
+        for (int x = 0; x < 3; x++) for (int y = 0; y < 3; y++) ordered.add(grid.get(y * 3 + x));
+        return ordered;
     }
 
     /** The machine the viewer lists first for the category. */

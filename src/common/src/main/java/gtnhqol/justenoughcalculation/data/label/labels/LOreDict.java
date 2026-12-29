@@ -55,7 +55,8 @@ public class LOreDict extends ILabel.Impl {
         if (a instanceof LOreDict lod && b instanceof LItemStack lis) {
             if (lod.getAmount() * lis.getAmount() < 0) {
                 for (ItemStack ore : Mc.tagEntries(lod.name)) {
-                    if (LItemStack.merge(Converter.from(ore), lis)) {
+                    // a tag has every damage value of its items, as the ore dictionary's wildcard entries did
+                    if (Converter.from(ore) instanceof LItemStack entry && LItemStack.merge(entry.setFMeta(true), lis)) {
                         return true;
                     }
                 }
@@ -127,7 +128,7 @@ public class LOreDict extends ILabel.Impl {
 
     private static boolean checkMatch(ILabel l, ItemStack o) {
         return l instanceof LItemStack lis && o.getItem() == lis.getRep()
-            .getItem() && Mc.meta(o) == Mc.meta(lis.getRep());
+            .getItem();
     }
 
     @Override

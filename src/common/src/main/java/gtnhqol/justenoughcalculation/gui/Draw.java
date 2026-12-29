@@ -104,6 +104,8 @@ public final class Draw {
         g.nextStratum();
         //#else
         g.flush();
+        // the depth too: vanilla draws a shadowed text a little nearer than a panel of the same layer
+        RenderSystem.clear(256, Minecraft.ON_OSX);
         g.pose().translate(0, 0, 200);
         //#endif
     }

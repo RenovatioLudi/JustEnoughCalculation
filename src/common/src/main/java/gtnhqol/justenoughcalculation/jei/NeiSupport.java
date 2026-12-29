@@ -1,5 +1,6 @@
 package gtnhqol.justenoughcalculation.jei;
 
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -77,7 +78,8 @@ final class NeiSupport implements RecipeTransferHandler {
 
     private static EnumMap<Recipe.IO, List<Trio<ILabel, CostList, CostList>>> convert(RecipeView view) {
         EnumMap<Recipe.IO, List<Trio<ILabel, CostList, CostList>>> merged = new EnumMap<>(Recipe.IO.class);
-        for (RecipeView.SlotView slot : view.slots()) {
+        List<RecipeView.SlotView> slots = columns(view);
+        for (RecipeView.SlotView slot : slots) {
             // the slot NEI leaves out of an item's uses is the furnace's fuel, which GTNH does not send either
             if (!slot.output() && slot.indexed()) {
                 if (consumed(slot)) {
@@ -87,13 +89,28 @@ final class NeiSupport implements RecipeTransferHandler {
                 }
             }
         }
-        for (RecipeView.SlotView slot : view.slots()) {
+        for (RecipeView.SlotView slot : slots) {
             if (slot.output()) RecipeTransfer.merge(merged, labels(slot.options()), RecipeView.class, Recipe.IO.OUTPUT);
         }
         if (!view.station().isEmpty()) {
             RecipeTransfer.merge(merged, labels(List.of(view.station())), RecipeView.class, Recipe.IO.CATALYST);
         }
         return merged;
+    }
+
+    /** A shaped recipe's inputs column by column, as GTNH's NEI lists them; NEI Rewrite lists them row by row. */
+    private static List<RecipeView.SlotView> columns(RecipeView view) {
+        try {
+            if (view.crafting() == RecipeView.Crafting.SHAPED) {
+                return view.slots().stream()
+                        .sorted(Comparator.comparingInt((RecipeView.SlotView slot) -> slot.gx())
+                                .thenComparingInt(slot -> slot.gy()))
+                        .collect(Collectors.toList());
+            }
+        } catch (LinkageError e) {
+            // a NEI Rewrite too old to say what is shaped
+        }
+        return view.slots();
     }
 
     /** Whether a craft uses the input up. NEI Rewrite 1.4.2 as released cannot say: every input counts. */

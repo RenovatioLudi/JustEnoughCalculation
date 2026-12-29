@@ -2,6 +2,7 @@ package gtnhqol.justenoughcalculation.gui.guis.pickers;
 
 import static gtnhqol.justenoughcalculation.gui.Resource.ICN_TEXT;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -46,6 +47,8 @@ public class PickerSimple extends IPicker.Impl implements IGui {
                     // one entry a fluid: the flowing forms are registered too
                     .filter(fluid -> fluid != Fluids.EMPTY && fluid.defaultFluidState().isSource())
                     .filter(Draw::hasPicture)
+                    // GTNH lists lava before water; vanilla registers them the other way round
+                    .sorted(Comparator.comparingInt(fluid -> fluid == Fluids.LAVA ? 0 : 1))
                     .map(fluid -> new LFluidStack(1000, fluid))
                     .collect(Collectors.toList()));
         }
