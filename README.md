@@ -23,14 +23,14 @@ amount and never counted. NTM's stamps, molds and basins are treated the same wa
 
 Recipes are stored in `config/JustEnoughCalculation/`. Files from the 1.7.10 mod can't be loaded.
 
-## Differences from GTNH's 1.7.10-4.9
+## Differences from Just Enough Calculation 1.7.10-4.9
 - The ore dictionary is now item tags, item metadata is the damage value, and NBT is data components (still NBT on 1.20.1).
 - Fabric's fluid droplets are shown as mB.
 - The inventory check also counts your off hand.
 - The viewer's + button works on every recipe category, and the catalyst is the category's first crafting station.
-- Clicking an empty spot with a label in your hand drops it. In GTNH it brings back the last item whose tooltip you saw.
-- `/jeca state` prints "Server inactive." where GTNH shows a missing translation key.
-- A suggestions popup that nothing in GTNH's code ever opens is left out, and so is its config file, whose options do
+- Clicking an empty spot with a label in your hand drops it. In the original it brings back the last item whose tooltip you saw.
+- `/jeca state` prints "Server inactive." where the original shows a missing translation key.
+- A suggestions popup that nothing in the original's code ever opens is left out, and so is its config file, whose options do
   nothing.
 - Item, fluid and example pictures use the modern textures.
 
